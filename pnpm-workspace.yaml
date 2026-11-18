@@ -1,0 +1,4 @@
+# Settings for working on this repo on its own. Inside core it is a workspace package, and
+# core's pnpm-workspace.yaml governs instead.
+allowBuilds:
+  esbuild: true
