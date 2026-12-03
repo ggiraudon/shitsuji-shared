@@ -12,6 +12,24 @@ export const postMessageBody = z.object({
 });
 export type PostMessageBody = z.infer<typeof postMessageBody>;
 
+/**
+ * Limits for files the owner attaches through the web UI (S66). The browser checks them before
+ * sending and core checks them again, because a client is never trusted. Images above
+ * `maxImageBytes` are refused rather than silently shrunk.
+ */
+export const ATTACHMENT_LIMITS = {
+  /** The most files one message may carry. */
+  maxFiles: 10,
+  /** The most bytes one non-image file may carry. */
+  maxFileBytes: 25 * 1024 * 1024,
+  /** The most bytes all files of one message may carry together. */
+  maxTotalBytes: 50 * 1024 * 1024,
+  /** The most bytes one image may carry; the same ceiling the context builder applies (S52). */
+  maxImageBytes: 5 * 1024 * 1024,
+  /** Image types the chat models accept; anything else is a file for the handoff folder. */
+  imageTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
+} as const;
+
 export interface PostMessageResponse {
   sessionId: string;
   turnId: string;
@@ -40,12 +58,23 @@ export interface PairResponse {
   expiresAt: string;
 }
 
+/** An image on a message, by workspace reference; the bytes are never in the transcript (S52). */
+export interface MessageImageDto {
+  mediaType: string;
+  /** A workspace-relative path core can read through the sandbox's files port. */
+  ref: string;
+  /** The owner's original name, for the placeholder and the preview's accessible name. */
+  name?: string;
+}
+
 export interface MessageDto {
   id: string;
   role: 'system' | 'user' | 'assistant' | 'tool';
   author: 'owner' | 'assistant' | 'system';
   /** Text parts joined; reasoning is never included. */
   text: string;
+  /** Images attached to the message, if any; never their bytes. */
+  images?: MessageImageDto[];
   toolCalls: { id: string; name: string }[];
   toolResults: { toolCallId: string; isError: boolean; preview: string }[];
   withdrawn: boolean;
